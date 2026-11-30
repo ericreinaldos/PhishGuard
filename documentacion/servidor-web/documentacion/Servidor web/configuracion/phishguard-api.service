@@ -1,0 +1,13 @@
+# /etc/systemd/system/phishguard-api.service
+[Unit]
+Description=PhishGuard API (Uvicorn)
+After=network.target
+
+[Service]
+User=phishguard
+WorkingDirectory=/opt/phishguard-api
+ExecStart=/opt/phishguard-api/venv/bin/uvicorn main:app --host 127.0.0.1 --port 8000
+Restart=on-failure
+
+[Install]
+WantedBy=multi-user.target

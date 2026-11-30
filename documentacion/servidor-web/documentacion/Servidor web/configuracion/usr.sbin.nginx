@@ -1,0 +1,42 @@
+# /etc/apparmor.d/usr.sbin.nginx
+# Perfil de AppArmor de Nginx para PhishGuard (modo enforce)
+abi <abi/4.0>,
+include <tunables/global>
+
+/usr/sbin/nginx {
+  include <abstractions/base>
+  include <abstractions/nameservice>
+  include <abstractions/openssl>
+
+  capability dac_override,
+  capability net_bind_service,
+  capability setgid,
+  capability setuid,
+
+  network inet stream,
+  network inet6 stream,
+
+  signal (send, receive) peer=/usr/sbin/nginx,
+  signal (receive) peer=unconfined,
+
+  /usr/sbin/nginx mr,
+  /usr/lib/nginx/modules/*.so mr,
+
+  /etc/nginx/** r,
+  /etc/ssl/phishguard/* r,
+
+  /var/www/phishguard/ r,
+  /var/www/phishguard/** r,
+  /var/www/phishguard-admin/ r,
+  /var/www/phishguard-admin/** r,
+
+  /var/log/nginx/ r,
+  /var/log/nginx/*.log w,
+
+  /var/lib/nginx/ r,
+  /var/lib/nginx/** rw,
+
+  /run/nginx.pid rw,
+  /run/systemd/userdb/ r,
+  /proc/sys/kernel/random/boot_id r,
+}
