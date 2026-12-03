@@ -1,6 +1,7 @@
 import logging
 
 from fastapi import FastAPI, HTTPException
+from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
 
@@ -12,6 +13,23 @@ app = FastAPI(
     title="PhishGuard API",
     description="Backend de PhishGuard: detección de phishing",
     version="0.1.0",
+)
+
+# CORS: el navegador solo deja leer las respuestas de la API a estas webs.
+# Son públicas y no cambian entre entornos, por eso van fijas en el código.
+ALLOWED_ORIGINS = [
+    "https://www.phishguard.org.es",
+    "https://phishguard.org.es",
+    "http://localhost:5173",  # servidor de desarrollo de Vite
+]
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=ALLOWED_ORIGINS,
+    # Sin cookies: la autenticación irá en la cabecera Authorization.
+    allow_credentials=False,
+    allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+    allow_headers=["Authorization", "Content-Type"],
 )
 
 
