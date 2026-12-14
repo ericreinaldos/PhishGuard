@@ -1,8 +1,11 @@
-import { isAuthApiError, isAuthRetryableFetchError } from '@supabase/supabase-js';
+import { isAuthApiError, isAuthRetryableFetchError, isAuthSessionMissingError } from '@supabase/supabase-js';
 import type { LoginCredentials, RegisterPayload } from '@/types/user';
 import { supabase } from '@/lib/supabase';
 
-/** Servicio de autenticación con Supabase Auth: registro, inicio y cierre de sesión. */
+/**
+ * Servicio de autenticación con Supabase Auth: registro, inicio y cierre de
+ * sesión y recuperación de contraseña.
+ */
 
 /**
  * Error de autenticación con un mensaje en español escrito por nosotros.
@@ -27,6 +30,10 @@ const MESSAGES = {
   emailNotConfirmed: 'Confirma tu correo antes de iniciar sesión. Revisa tu bandeja de entrada.',
   registerFailed: 'No se ha podido crear la cuenta. Inténtalo de nuevo más tarde.',
   loginFailed: 'No se ha podido iniciar sesión. Inténtalo de nuevo más tarde.',
+  samePassword: 'La nueva contraseña debe ser distinta de la anterior.',
+  recoveryLinkInvalid: 'El enlace no es válido o ha caducado. Pide uno nuevo.',
+  resetRequestFailed: 'No se ha podido enviar el enlace. Inténtalo de nuevo más tarde.',
+  updatePasswordFailed: 'No se ha podido cambiar la contraseña. Inténtalo de nuevo más tarde.',
 };
 
 /**
@@ -48,6 +55,8 @@ function toAuthError(error: unknown, fallback: string): AuthServiceError {
         return new AuthServiceError(MESSAGES.invalidCredentials);
       case 'email_not_confirmed':
         return new AuthServiceError(MESSAGES.emailNotConfirmed);
+      case 'same_password':
+        return new AuthServiceError(MESSAGES.samePassword);
     }
     if (error.status === 429) return new AuthServiceError(MESSAGES.rateLimit);
   }
@@ -108,12 +117,57 @@ export async function register(payload: RegisterPayload): Promise<void> {
 }
 
 /**
- * Cierra la sesión solo en este navegador (`scope: 'local'`); las sesiones
- * abiertas en otros dispositivos siguen activas.
+ * Pide el correo para restablecer la contraseña. El enlace lleva a /reset-password.
  *
- * No lanza errores: aunque falle la red, Supabase borra la sesión guardada en
- * el navegador, así que para el usuario la sesión queda cerrada igualmente.
+ * Si el correo no está registrado, Supabase no envía nada pero responde igual
+ * que si lo estuviera (protección contra enumeración de usuarios): la página
+ * muestra siempre el mismo mensaje neutro. Solo los fallos reales (red,
+ * demasiados intentos) llegan como error, y no dependen de si el correo existe.
  */
-export async function logout(): Promise<void> {
-  await authCall(() => supabase.auth.signOut({ scope: 'local' }));
+export async function requestPasswordReset(email: string): Promise<void> {
+  const error = await authCall(() =>
+    supabase.auth.resetPasswordForEmail(email, {
+      redirectTo: `${window.location.origin}/reset-password`,
+    }),
+  );
+  if (error) throw toAuthError(error, MESSAGES.resetRequestFailed);
+}
+
+/**
+ * Guarda la nueva contraseña usando la sesión de recuperación que crea el
+ * enlace del correo.
+ *
+ * Aunque en Supabase esté activado "Require current password when updating",
+ * el servidor no pide la contraseña actual en una sesión de recuperación
+ * (el usuario no la conoce); en una sesión normal sí la exigiría.
+ */
+export async function updatePassword(password: string): Promise<void> {
+  const error = await authCall(() => supabase.auth.updateUser({ password }));
+  if (!error) return;
+  // Sin sesión de recuperación válida: el enlace ha caducado o ya se usó.
+  if (
+    isAuthSessionMissingError(error) ||
+    (isAuthApiError(error) && (error.code === 'session_not_found' || error.code === 'session_expired' || error.status === 401))
+  ) {
+    throw new AuthServiceError(MESSAGES.recoveryLinkInvalid);
+  }
+  throw toAuthError(error, MESSAGES.updatePasswordFailed);
+}
+
+/**
+ * Cierra la sesión.
+ *   - 'local' (por defecto): solo en este navegador; las sesiones abiertas en
+ *     otros dispositivos siguen activas.
+ *   - 'global': en todos los dispositivos. Se usa tras cambiar la contraseña,
+ *     para que quien tuviera una sesión abierta con la anterior pierda el acceso.
+ *
+ * No lanza errores. En modo local, Supabase borra la sesión del navegador antes
+ * de llamar al servidor. En modo global, si el servidor no responde, se cierra
+ * al menos aquí.
+ */
+export async function logout(scope: 'local' | 'global' = 'local'): Promise<void> {
+  const error = await authCall(() => supabase.auth.signOut({ scope }));
+  if (error && scope === 'global') {
+    await authCall(() => supabase.auth.signOut({ scope: 'local' }));
+  }
 }

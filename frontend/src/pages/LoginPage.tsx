@@ -5,7 +5,6 @@ import { Input, PasswordInput } from '@/components/ui/Input';
 import { Button } from '@/components/ui/Button';
 import { Alert } from '@/components/ui/Alert';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
-import { useToast } from '@/hooks/useToast';
 import { isAuthServiceError, login } from '@/services/authService';
 import type { LoginRedirectState } from '@/routes/RequireAuth';
 import type { LoginCredentials } from '@/types/user';
@@ -26,8 +25,9 @@ function validate(values: LoginCredentials): Errors {
 
 export function LoginPage() {
   useDocumentTitle('Iniciar sesión');
-  const { notifyPending } = useToast();
-  const expired = Boolean((useLocation().state as LoginRedirectState | null)?.expired);
+  const redirectState = useLocation().state as LoginRedirectState | null;
+  const expired = Boolean(redirectState?.expired);
+  const passwordUpdated = Boolean(redirectState?.passwordUpdated);
   const [values, setValues] = useState<LoginCredentials>({ email: '', password: '' });
   const [errors, setErrors] = useState<Errors>({});
   const [submitting, setSubmitting] = useState(false);
@@ -73,6 +73,11 @@ export function LoginPage() {
           Tu sesión ha caducado. Inicia sesión de nuevo.
         </Alert>
       )}
+      {passwordUpdated && (
+        <Alert tone="success" className="mt-8">
+          Contraseña actualizada. Inicia sesión con la nueva contraseña.
+        </Alert>
+      )}
 
       <form onSubmit={handleSubmit} noValidate className="mt-8 space-y-5">
         <Input
@@ -96,9 +101,9 @@ export function LoginPage() {
           error={errors.password}
         />
         <div className="flex justify-end">
-          <button type="button" onClick={() => notifyPending('La recuperación de contraseña')} className="inline-flex min-h-6 items-center rounded text-xs text-accent transition-colors hover:text-fg">
+          <Link to="/forgot-password" className="inline-flex min-h-6 items-center rounded text-xs text-accent transition-colors hover:text-fg">
             ¿Olvidaste tu contraseña?
-          </button>
+          </Link>
         </div>
 
         {submitError && <Alert tone="danger">{submitError}</Alert>}

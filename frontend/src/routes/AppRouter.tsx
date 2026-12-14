@@ -5,6 +5,8 @@ import { AppLayout } from '@/layouts/AppLayout';
 import { LandingPage } from '@/pages/LandingPage';
 import { LoginPage } from '@/pages/LoginPage';
 import { RegisterPage } from '@/pages/RegisterPage';
+import { ForgotPasswordPage } from '@/pages/ForgotPasswordPage';
+import { ResetPasswordPage } from '@/pages/ResetPasswordPage';
 import { DashboardPage } from '@/pages/DashboardPage';
 import { AnalyzerPage } from '@/pages/AnalyzerPage';
 import { ResultsPage } from '@/pages/ResultsPage';
@@ -17,8 +19,12 @@ import { GuestOnly } from './GuestOnly';
 
 /**
  * Mapa de rutas.
- *   - <GuestOnly>: login y registro; con sesión redirigen al panel.
- *   - <RequireAuth>: toda la zona de AppLayout exige sesión.
+ *   - <GuestOnly>: login, registro y "¿Olvidaste tu contraseña?"; con sesión
+ *     redirigen al panel.
+ *   - /reset-password: fuera de <GuestOnly>, porque el enlace de recuperación
+ *     crea una sesión y esa redirección la dejaría inaccesible.
+ *   - <RequireAuth>: toda la zona de AppLayout exige sesión (y, en modo
+ *     recuperación, manda a /reset-password).
  *
  * /admin: por ahora la ve cualquier usuario con sesión (datos ficticios).
  * Cuando el backend exponga GET /api/me con el rol de `profiles`, irá envuelta
@@ -36,7 +42,12 @@ export function AppRouter() {
         <Route element={<AuthLayout />}>
           <Route path="login" element={<LoginPage />} />
           <Route path="register" element={<RegisterPage />} />
+          <Route path="forgot-password" element={<ForgotPasswordPage />} />
         </Route>
+      </Route>
+
+      <Route element={<AuthLayout />}>
+        <Route path="reset-password" element={<ResetPasswordPage />} />
       </Route>
 
       <Route element={<RequireAuth />}>

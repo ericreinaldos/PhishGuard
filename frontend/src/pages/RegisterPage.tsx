@@ -1,7 +1,8 @@
 import { useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
-import { AtSign, Check, KeyRound, User, UserPlus } from 'lucide-react';
+import { AtSign, KeyRound, User, UserPlus } from 'lucide-react';
 import { Input, PasswordInput } from '@/components/ui/Input';
+import { PasswordRequirements } from '@/components/auth/PasswordRequirements';
 import { Checkbox } from '@/components/ui/Checkbox';
 import { Button } from '@/components/ui/Button';
 import { Alert } from '@/components/ui/Alert';
@@ -9,8 +10,7 @@ import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 import { useToast } from '@/hooks/useToast';
 import { isAuthServiceError, register } from '@/services/authService';
 import { focusFirstInvalid } from '@/utils/focus';
-import { checkPassword, isStrongPassword, isValidEmail } from '@/utils/validation';
-import { cn } from '@/utils/cn';
+import { isStrongPassword, isValidEmail } from '@/utils/validation';
 
 interface FormValues {
   name: string;
@@ -75,8 +75,6 @@ export function RegisterPage() {
     }
   };
 
-  const checks = checkPassword(values.password);
-
   return (
     <>
       <p className="eyebrow">Registro</p>
@@ -90,15 +88,7 @@ export function RegisterPage() {
         <Input id="reg-email" label="Correo electrónico" type="email" autoComplete="email" placeholder="tu@correo.com" icon={AtSign} value={values.email} onChange={(e) => set('email', e.target.value)} error={errors.email} />
         <div>
           <PasswordInput id="reg-password" label="Contraseña" autoComplete="new-password" icon={KeyRound} value={values.password} onChange={(e) => set('password', e.target.value)} error={errors.password} />
-          <ul className="mt-2.5 flex flex-wrap gap-x-4 gap-y-1.5" aria-label="Requisitos de la contraseña">
-            {checks.map((c) => (
-              <li key={c.label} className={cn('flex items-center gap-1.5 text-xs transition-colors', c.passed ? 'text-safe' : 'text-subtle')}>
-                <Check className={cn('h-3.5 w-3.5', !c.passed && 'opacity-40')} aria-hidden />
-                {c.label}
-                <span className="sr-only">{c.passed ? '(cumplido)' : '(pendiente)'}</span>
-              </li>
-            ))}
-          </ul>
+          <PasswordRequirements password={values.password} />
         </div>
         <PasswordInput id="reg-confirm" label="Repetir contraseña" autoComplete="new-password" icon={KeyRound} value={values.confirm} onChange={(e) => set('confirm', e.target.value)} error={errors.confirm} />
         <Checkbox

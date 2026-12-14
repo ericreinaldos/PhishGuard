@@ -8,6 +8,8 @@ export interface LoginRedirectState {
   from?: string;
   /** La sesión caducó o se cerró en otra pestaña. */
   expired?: boolean;
+  /** Se acaba de restablecer la contraseña. */
+  passwordUpdated?: boolean;
 }
 
 /**
@@ -15,7 +17,7 @@ export interface LoginRedirectState {
  * pantalla: la protección de los datos debe estar en el backend.
  */
 export function RequireAuth() {
-  const { user, loading, signOutReason } = useAuth();
+  const { user, loading, signOutReason, recoveryMode } = useAuth();
   const location = useLocation();
 
   // Sin esto, un usuario conectado vería un salto a /login al recargar la página.
@@ -30,6 +32,10 @@ export function RequireAuth() {
     };
     return <Navigate to="/login" replace state={state} />;
   }
+
+  // El enlace de recuperación crea una sesión completa: no se puede usar para
+  // entrar en la app sin haber fijado antes una contraseña nueva.
+  if (recoveryMode) return <Navigate to="/reset-password" replace />;
 
   return <Outlet />;
 }

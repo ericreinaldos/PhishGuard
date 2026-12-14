@@ -18,11 +18,44 @@ export interface AuthContextValue {
   /** True mientras se recupera la sesión guardada al cargar la app. */
   loading: boolean;
   signOutReason: SignOutReason;
-  /** Cierra la sesión en este navegador, marcándolo como cierre voluntario. */
-  signOut: () => Promise<void>;
+  /**
+   * True si la sesión actual viene del enlace de recuperación de contraseña
+   * (evento PASSWORD_RECOVERY) y aún no se ha fijado la nueva contraseña.
+   */
+  recoveryMode: boolean;
+  /**
+   * Cierra la sesión marcándolo como cierre voluntario.
+   * 'local' (por defecto): solo en este navegador; 'global': en todos los dispositivos.
+   */
+  signOut: (scope?: 'local' | 'global') => Promise<void>;
 }
 
 export const AuthContext = createContext<AuthContextValue | null>(null);
+
+/**
+ * La marca de recuperación se guarda en sessionStorage (solo esta pestaña) para
+ * que sobreviva a una recarga de /reset-password. Solo decide qué se muestra:
+ * quien la activara a mano con una sesión normal no podría cambiar la contraseña,
+ * porque el servidor le pediría la actual.
+ */
+const RECOVERY_KEY = 'phishguard:password-recovery';
+
+function readRecoveryFlag(): boolean {
+  try {
+    return sessionStorage.getItem(RECOVERY_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
+function writeRecoveryFlag(active: boolean) {
+  try {
+    if (active) sessionStorage.setItem(RECOVERY_KEY, '1');
+    else sessionStorage.removeItem(RECOVERY_KEY);
+  } catch {
+    // Sin sessionStorage (modo muy restrictivo): la marca vive solo en memoria.
+  }
+}
 
 function toSessionUser(user: SupabaseUser): SessionUser {
   const email = user.email ?? '';
@@ -48,8 +81,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<SessionUser | null>(null);
   const [loading, setLoading] = useState(true);
   const [signOutReason, setSignOutReason] = useState<SignOutReason>(null);
+  const [recoveryMode, setRecoveryModeState] = useState(readRecoveryFlag);
   // Se activa justo antes de un cierre voluntario, para distinguirlo de una caducidad.
   const manualSignOut = useRef(false);
+
+  const setRecoveryMode = useCallback((active: boolean) => {
+    writeRecoveryFlag(active);
+    setRecoveryModeState(active);
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -57,7 +96,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     supabase.auth
       .getSession()
       .then(({ data }) => {
-        if (active) setUser(data.session ? toSessionUser(data.session.user) : null);
+        if (!active) return;
+        setUser(data.session ? toSessionUser(data.session.user) : null);
+        // Una marca de recuperación sin sesión es un resto de una pestaña anterior.
+        if (!data.session) setRecoveryMode(false);
       })
       .catch(() => {
         if (active) setUser(null);
@@ -74,12 +116,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (!active) return;
       if (event === 'SIGNED_OUT') {
         setUser(null);
+        setRecoveryMode(false);
         setSignOutReason(manualSignOut.current ? 'manual' : 'expired');
         return;
       }
+      // El usuario ha llegado desde el enlace de "¿Olvidaste tu contraseña?".
+      if (event === 'PASSWORD_RECOVERY') setRecoveryMode(true);
       if (session) {
         setUser(toSessionUser(session.user));
-        if (event === 'SIGNED_IN') setSignOutReason(null);
+        if (event === 'SIGNED_IN' || event === 'PASSWORD_RECOVERY') setSignOutReason(null);
       }
     });
 
@@ -87,19 +132,22 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       active = false;
       subscription.unsubscribe();
     };
-  }, []);
+  }, [setRecoveryMode]);
 
-  const signOut = useCallback(async () => {
+  const signOut = useCallback(async (scope: 'local' | 'global' = 'local') => {
     manualSignOut.current = true;
     try {
       // El evento SIGNED_OUT llega mientras se espera a logout().
-      await logout();
+      await logout(scope);
     } finally {
       manualSignOut.current = false;
     }
   }, []);
 
-  const value = useMemo(() => ({ user, loading, signOutReason, signOut }), [user, loading, signOutReason, signOut]);
+  const value = useMemo(
+    () => ({ user, loading, signOutReason, recoveryMode, signOut }),
+    [user, loading, signOutReason, recoveryMode, signOut],
+  );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
