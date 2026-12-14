@@ -12,9 +12,13 @@ import { supabase } from '@/lib/supabase';
  * Nunca lleva el texto original de Supabase, para no mostrar detalles internos.
  */
 export class AuthServiceError extends Error {
-  constructor(message: string) {
+  /** 'link_invalid': el enlace del correo no vale (caducado, ya usado o mal copiado). */
+  readonly reason?: 'link_invalid';
+
+  constructor(message: string, reason?: 'link_invalid') {
     super(message);
     this.name = 'AuthServiceError';
+    this.reason = reason;
   }
 }
 
@@ -34,7 +38,19 @@ const MESSAGES = {
   recoveryLinkInvalid: 'El enlace no es válido o ha caducado. Pide uno nuevo.',
   resetRequestFailed: 'No se ha podido enviar el enlace. Inténtalo de nuevo más tarde.',
   updatePasswordFailed: 'No se ha podido cambiar la contraseña. Inténtalo de nuevo más tarde.',
+  linkInvalid: 'El enlace no es válido, ya se ha usado o ha caducado.',
+  linkFailed: 'No se ha podido comprobar el enlace. Inténtalo de nuevo más tarde.',
 };
+
+/**
+ * Dirección base de la web que abre el usuario: http://localhost:5173 en local
+ * y https://www.phishguard.org.es en producción. Se manda a Supabase como
+ * `redirectTo` y las plantillas de correo la usan como {{ .RedirectTo }} para
+ * montar el enlace {{ .RedirectTo }}/auth/confirm?token_hash=…&type=…, así que
+ * va sin ruta ni barra final. Tiene que estar en Redirect URLs, o Supabase usa
+ * la Site URL en su lugar.
+ */
+const appOrigin = () => window.location.origin;
 
 /**
  * Traduce un error de Supabase a un mensaje genérico en español.
@@ -105,7 +121,7 @@ export async function register(payload: RegisterPayload): Promise<void> {
       password: payload.password,
       options: {
         data: { name: payload.name },
-        emailRedirectTo: `${window.location.origin}/login`,
+        emailRedirectTo: appOrigin(),
       },
     }),
   );
@@ -117,7 +133,8 @@ export async function register(payload: RegisterPayload): Promise<void> {
 }
 
 /**
- * Pide el correo para restablecer la contraseña. El enlace lleva a /reset-password.
+ * Pide el correo para restablecer la contraseña. El enlace lleva a
+ * /auth/confirm, que tras comprobarlo manda a /reset-password.
  *
  * Si el correo no está registrado, Supabase no envía nada pero responde igual
  * que si lo estuviera (protección contra enumeración de usuarios): la página
@@ -127,10 +144,54 @@ export async function register(payload: RegisterPayload): Promise<void> {
 export async function requestPasswordReset(email: string): Promise<void> {
   const error = await authCall(() =>
     supabase.auth.resetPasswordForEmail(email, {
-      redirectTo: `${window.location.origin}/reset-password`,
+      redirectTo: appOrigin(),
     }),
   );
   if (error) throw toAuthError(error, MESSAGES.resetRequestFailed);
+}
+
+/** Tipos de enlace que mandan nuestras plantillas de correo (parámetro `type`). */
+export const EMAIL_LINK_TYPES = ['signup', 'recovery', 'email_change', 'magiclink'] as const;
+export type EmailLinkType = (typeof EMAIL_LINK_TYPES)[number];
+
+/**
+ * - 'session': enlace aceptado; Supabase ha abierto la sesión.
+ * - 'other-email-pending': cambio de correo seguro; falta abrir el enlace
+ *   enviado a la otra dirección.
+ */
+export type EmailLinkResult = 'session' | 'other-email-pending';
+
+/**
+ * Comprueba el enlace de un correo de Supabase (confirmación, recuperación,
+ * cambio de correo o magic link) con verifyOtp.
+ *
+ * Los enlaces de los correos apuntan a nuestro dominio (/auth/confirm) con el
+ * token en `token_hash`, no a supabase.co. Cada enlace sirve una sola vez:
+ * al usarlo, Supabase borra el token, así que uno ya usado y uno caducado dan
+ * el mismo error (`otp_expired`).
+ *
+ * Con type 'recovery', Supabase lanza el evento PASSWORD_RECOVERY y el
+ * AuthContext activa el modo recuperación, igual que con el enlace antiguo.
+ */
+export async function confirmEmailLink(tokenHash: string, type: EmailLinkType): Promise<EmailLinkResult> {
+  let result: Awaited<ReturnType<typeof supabase.auth.verifyOtp>>;
+  try {
+    result = await supabase.auth.verifyOtp({ token_hash: tokenHash, type });
+  } catch (unexpected) {
+    throw toAuthError(unexpected, MESSAGES.linkFailed);
+  }
+
+  const { data, error } = result;
+  if (error) {
+    if (isAuthApiError(error) && (error.code === 'otp_expired' || error.code === 'validation_failed' || error.status === 403)) {
+      throw new AuthServiceError(MESSAGES.linkInvalid, 'link_invalid');
+    }
+    throw toAuthError(error, MESSAGES.linkFailed);
+  }
+  if (data.session) return 'session';
+  // Con el cambio de correo seguro, el primer enlace se acepta sin abrir sesión.
+  if (type === 'email_change') return 'other-email-pending';
+  throw new AuthServiceError(MESSAGES.linkFailed);
 }
 
 /**

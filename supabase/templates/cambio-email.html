@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="es" xmlns="http://www.w3.org/1999/xhtml" xmlns:o="urn:schemas-microsoft-com:office:office">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="X-UA-Compatible" content="IE=edge">
+<meta name="x-apple-disable-message-reformatting">
+<meta name="color-scheme" content="dark">
+<meta name="supported-color-schemes" content="dark">
+<title>Confirma el cambio de correo en PhishGuard</title>
+<!--[if mso]><xml><o:OfficeDocumentSettings><o:PixelsPerInch>96</o:PixelsPerInch></o:OfficeDocumentSettings></xml><![endif]-->
+</head>
+<body style="margin:0; padding:0; background-color:#121212;" bgcolor="#121212">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#121212" style="background-color:#121212;">
+  <tr>
+    <td align="center" style="padding:32px 16px;">
+      <!--[if mso]><table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0" align="center"><tr><td><![endif]-->
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:600px;">
+
+        <!-- Logo -->
+        <tr>
+          <td style="padding:0 4px 24px 4px;">
+            <table role="presentation" cellpadding="0" cellspacing="0" border="0">
+              <tr>
+                <td valign="middle" style="padding-right:10px;">
+                  <img src="https://www.phishguard.org.es/favicon.png" width="28" height="28" alt="" style="display:block; width:28px; height:28px; border:0;">
+                </td>
+                <td valign="middle" style="font-family:'Segoe UI', Helvetica, Arial, sans-serif; font-size:16px; font-weight:bold; letter-spacing:1px; color:#f2f2f0;">
+                  PHISHGUARD
+                </td>
+              </tr>
+            </table>
+          </td>
+        </tr>
+
+        <!-- Tarjeta -->
+        <tr>
+          <td bgcolor="#1b1b1b" style="background-color:#1b1b1b; border:1px solid #303030; border-radius:12px; padding:36px 32px;">
+            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+              <tr>
+                <td style="font-family:'Segoe UI', Helvetica, Arial, sans-serif; font-size:12px; font-weight:bold; letter-spacing:2px; text-transform:uppercase; color:#5a8bff; padding-bottom:12px;">
+                  Cuenta
+                </td>
+              </tr>
+              <tr>
+                <td style="font-family:'Segoe UI', Helvetica, Arial, sans-serif; font-size:26px; line-height:32px; font-weight:bold; color:#f2f2f0; padding-bottom:16px;">
+                  Confirma el cambio de correo
+                </td>
+              </tr>
+              <tr>
+                <td style="font-family:'Segoe UI', Helvetica, Arial, sans-serif; font-size:16px; line-height:24px; color:#a8a8a4; padding-bottom:16px;">
+                  Se ha pedido cambiar el correo de una cuenta de PhishGuard de <span style="color:#f2f2f0;">{{ .Email }}</span> a <span style="color:#f2f2f0;">{{ .NewEmail }}</span>. Pulsa el botón para confirmarlo.
+                </td>
+              </tr>
+              <tr>
+                <td style="font-family:'Segoe UI', Helvetica, Arial, sans-serif; font-size:14px; line-height:22px; color:#a8a8a4; padding-bottom:28px;">
+                  Por seguridad, enviamos este aviso a las dos direcciones. El cambio solo se completa cuando se abre el enlace de cada una.
+                </td>
+              </tr>
+
+              <!-- Botón -->
+              <tr>
+                <td style="padding-bottom:28px;">
+                  <table role="presentation" cellpadding="0" cellspacing="0" border="0">
+                    <tr>
+                      <td align="center" bgcolor="#1f5cff" style="background-color:#1f5cff; border-radius:8px; mso-padding-alt:14px 28px;">
+                        <a href="{{ .RedirectTo }}/auth/confirm?token_hash={{ .TokenHash }}&amp;type=email_change" target="_blank" style="display:inline-block; padding:14px 28px; font-family:'Segoe UI', Helvetica, Arial, sans-serif; font-size:16px; font-weight:bold; color:#ffffff; text-decoration:none; border-radius:8px;">Confirmar el cambio</a>
+                      </td>
+                    </tr>
+                  </table>
+                </td>
+              </tr>
+
+              <!-- URL completa, visible -->
+              <tr>
+                <td style="font-family:'Segoe UI', Helvetica, Arial, sans-serif; font-size:14px; line-height:20px; color:#a8a8a4; padding-bottom:8px;">
+                  El botón lleva a esta dirección. Si no funciona, cópiala y pégala en tu navegador:
+                </td>
+              </tr>
+              <tr>
+                <td bgcolor="#121212" style="background-color:#121212; border:1px solid #303030; border-radius:8px; padding:12px 14px; font-family:Consolas, 'Courier New', monospace; font-size:13px; line-height:20px; word-break:break-all;">
+                  <a href="{{ .RedirectTo }}/auth/confirm?token_hash={{ .TokenHash }}&amp;type=email_change" target="_blank" style="color:#5a8bff; text-decoration:underline; word-break:break-all;">{{ .RedirectTo }}/auth/confirm?token_hash={{ .TokenHash }}&amp;type=email_change</a>
+                </td>
+              </tr>
+              <tr>
+                <td style="font-family:'Segoe UI', Helvetica, Arial, sans-serif; font-size:14px; line-height:20px; font-weight:bold; color:#f5b041; padding-top:16px;">
+                  Este enlace caduca en 10 minutos y solo se puede usar una vez.
+                </td>
+              </tr>
+            </table>
+          </td>
+        </tr>
+
+        <!-- Avisos de seguridad -->
+        <tr>
+          <td style="padding:24px 4px 0 4px;">
+            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+              <tr>
+                <td style="font-family:'Segoe UI', Helvetica, Arial, sans-serif; font-size:14px; line-height:22px; color:#a8a8a4;">
+                  <strong style="color:#f2f2f0;">Si no has sido tú, ignora este correo</strong> y cambia tu contraseña cuanto antes: sin pulsar el enlace, el correo de la cuenta no cambia.<br>
+                  <strong style="color:#f2f2f0;">PhishGuard nunca te pedirá tu contraseña por correo.</strong><br>
+                  Ante la duda, no pulses: entra escribiendo phishguard.org.es en tu navegador.
+                </td>
+              </tr>
+            </table>
+          </td>
+        </tr>
+
+        <!-- Pie -->
+        <tr>
+          <td style="padding:24px 4px 0 4px; font-family:'Segoe UI', Helvetica, Arial, sans-serif; font-size:12px; line-height:18px; color:#858582;">
+            Has recibido este correo porque tu dirección es la actual o la nueva de una cuenta de PhishGuard.<br>
+            PhishGuard · Detección de phishing · <a href="{{ .SiteURL }}" target="_blank" style="color:#858582; text-decoration:underline;">{{ .SiteURL }}</a>
+          </td>
+        </tr>
+
+      </table>
+      <!--[if mso]></td></tr></table><![endif]-->
+    </td>
+  </tr>
+</table>
+</body>
+</html>

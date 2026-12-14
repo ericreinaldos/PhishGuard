@@ -7,6 +7,7 @@ import { LoginPage } from '@/pages/LoginPage';
 import { RegisterPage } from '@/pages/RegisterPage';
 import { ForgotPasswordPage } from '@/pages/ForgotPasswordPage';
 import { ResetPasswordPage } from '@/pages/ResetPasswordPage';
+import { ConfirmEmailPage } from '@/pages/ConfirmEmailPage';
 import { DashboardPage } from '@/pages/DashboardPage';
 import { AnalyzerPage } from '@/pages/AnalyzerPage';
 import { ResultsPage } from '@/pages/ResultsPage';
@@ -23,6 +24,8 @@ import { GuestOnly } from './GuestOnly';
  *     redirigen al panel.
  *   - /reset-password: fuera de <GuestOnly>, porque el enlace de recuperación
  *     crea una sesión y esa redirección la dejaría inaccesible.
+ *   - /auth/confirm: destino de los enlaces de los correos de Supabase; también
+ *     fuera de <GuestOnly> y <RequireAuth>, porque funciona con o sin sesión.
  *   - <RequireAuth>: toda la zona de AppLayout exige sesión (y, en modo
  *     recuperación, manda a /reset-password).
  *
@@ -48,6 +51,7 @@ export function AppRouter() {
 
       <Route element={<AuthLayout />}>
         <Route path="reset-password" element={<ResetPasswordPage />} />
+        <Route path="auth/confirm" element={<ConfirmEmailPage />} />
       </Route>
 
       <Route element={<RequireAuth />}>
