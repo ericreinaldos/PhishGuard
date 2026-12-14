@@ -13,7 +13,7 @@ import { DEMO_USER } from '@/data/demoUser';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 import { usePreferences } from '@/hooks/usePreferences';
 import { useToast } from '@/hooks/useToast';
-import { useVisualLogout } from '@/hooks/useVisualLogout';
+import { useLogout } from '@/hooks/useLogout';
 import { formatDate } from '@/utils/format';
 import { focusFirstInvalid } from '@/utils/focus';
 import { isValidEmail } from '@/utils/validation';
@@ -21,7 +21,7 @@ import { isValidEmail } from '@/utils/validation';
 export function SettingsPage() {
   useDocumentTitle('Configuración');
   const { notifyPending } = useToast();
-  const logout = useVisualLogout();
+  const logout = useLogout();
 
   const [profile, setProfile] = useState({ name: DEMO_USER.name, email: DEMO_USER.email });
   const [emailError, setEmailError] = useState<string>();

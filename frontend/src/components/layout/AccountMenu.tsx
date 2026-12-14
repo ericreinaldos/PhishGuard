@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { Bell, ChevronDown, LogOut, Settings } from 'lucide-react';
 import { DEMO_USER } from '@/data/demoUser';
 import { useToast } from '@/hooks/useToast';
-import { useVisualLogout } from '@/hooks/useVisualLogout';
+import { useLogout } from '@/hooks/useLogout';
 import { cn } from '@/utils/cn';
 
 /** Inicial del primer y del último nombre, en mayúsculas. */
@@ -20,7 +20,7 @@ export function AccountMenu() {
   const ref = useRef<HTMLDivElement>(null);
   const id = useId();
   const { notifyPending } = useToast();
-  const logout = useVisualLogout();
+  const logout = useLogout();
 
   useEffect(() => {
     if (!open) return;

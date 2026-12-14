@@ -206,3 +206,4 @@ El backend se conecta como usuario `postgres`, que **se salta las políticas RLS
 
 - Publicar el backend en `api.phishguard.org.es` (Proxmox con Cloudflare Tunnel, o Render).
 - Endpoints reales: análisis de mensajes y autenticación.
+- Mejora futura: casilla «Recordarme en este dispositivo» real en el login. Sin marcar, guardar la sesión de Supabase en `sessionStorage` (se pierde al cerrar el navegador; útil en ordenadores compartidos) en vez de `localStorage`, con un almacenamiento propio en `frontend/src/lib/supabase.ts`. Se quitó en el paso 3 de la autenticación porque no hacía nada.

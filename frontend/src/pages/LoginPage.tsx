@@ -1,19 +1,19 @@
 import { useState, type FormEvent } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { AtSign, KeyRound, LogIn } from 'lucide-react';
 import { Input, PasswordInput } from '@/components/ui/Input';
-import { Checkbox } from '@/components/ui/Checkbox';
 import { Button } from '@/components/ui/Button';
 import { Alert } from '@/components/ui/Alert';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 import { useToast } from '@/hooks/useToast';
-import { login } from '@/services/authService';
-import { isServiceUnavailable } from '@/services/apiClient';
+import { isAuthServiceError, login } from '@/services/authService';
 import type { LoginCredentials } from '@/types/user';
 import { focusFirstInvalid } from '@/utils/focus';
 import { isValidEmail } from '@/utils/validation';
 
 type Errors = Partial<Record<'email' | 'password', string>>;
+
+const LOGIN_FALLBACK_ERROR = 'No se ha podido iniciar sesión. Inténtalo de nuevo más tarde.';
 
 function validate(values: LoginCredentials): Errors {
   const errors: Errors = {};
@@ -26,10 +26,11 @@ function validate(values: LoginCredentials): Errors {
 export function LoginPage() {
   useDocumentTitle('Iniciar sesión');
   const { notifyPending } = useToast();
-  const [values, setValues] = useState<LoginCredentials>({ email: '', password: '', remember: false });
+  const navigate = useNavigate();
+  const [values, setValues] = useState<LoginCredentials>({ email: '', password: '' });
   const [errors, setErrors] = useState<Errors>({});
   const [submitting, setSubmitting] = useState(false);
-  const [notice, setNotice] = useState<string | null>(null);
+  const [submitError, setSubmitError] = useState<string | null>(null);
 
   const set = <K extends keyof LoginCredentials>(key: K, value: LoginCredentials[K]) => {
     setValues((v) => ({ ...v, [key]: value }));
@@ -40,7 +41,7 @@ export function LoginPage() {
     e.preventDefault();
     const found = validate(values);
     setErrors(found);
-    setNotice(null);
+    setSubmitError(null);
     if (Object.keys(found).length) {
       focusFirstInvalid(e.currentTarget as HTMLFormElement);
       return;
@@ -48,12 +49,13 @@ export function LoginPage() {
 
     setSubmitting(true);
     try {
-      await login(values);
+      await login({ email: values.email.trim(), password: values.password });
+      // replace: el botón "atrás" no vuelve al formulario de inicio de sesión.
+      navigate('/dashboard', { replace: true });
     } catch (error) {
-      if (isServiceUnavailable(error)) {
-        setNotice('El formulario es válido, pero la autenticación aún no está conectada. No se ha enviado ni guardado ningún dato y no se ha iniciado sesión.');
-      }
-    } finally {
+      setSubmitError(isAuthServiceError(error) ? error.message : LOGIN_FALLBACK_ERROR);
+      // Se conserva el correo, pero hay que volver a escribir la contraseña.
+      setValues((v) => ({ ...v, password: '' }));
       setSubmitting(false);
     }
   };
@@ -87,14 +89,13 @@ export function LoginPage() {
           onChange={(e) => set('password', e.target.value)}
           error={errors.password}
         />
-        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
-          <Checkbox id="remember" label="Recordarme en este dispositivo" checked={values.remember} onChange={(e) => set('remember', e.target.checked)} />
+        <div className="flex justify-end">
           <button type="button" onClick={() => notifyPending('La recuperación de contraseña')} className="inline-flex min-h-6 items-center rounded text-xs text-accent transition-colors hover:text-fg">
             ¿Olvidaste tu contraseña?
           </button>
         </div>
 
-        {notice && <Alert tone="info" title="Autenticación pendiente de integración">{notice}</Alert>}
+        {submitError && <Alert tone="danger">{submitError}</Alert>}
 
         <Button type="submit" size="lg" fullWidth leftIcon={LogIn} loading={submitting}>
           Iniciar sesión

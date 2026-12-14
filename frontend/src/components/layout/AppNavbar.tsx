@@ -3,14 +3,14 @@ import { LogOut, ScanSearch } from 'lucide-react';
 import { Button, ButtonLink } from '@/components/ui/Button';
 import { APP_NAV } from '@/data/navigation';
 import { DEMO_USER } from '@/data/demoUser';
-import { useVisualLogout } from '@/hooks/useVisualLogout';
+import { useLogout } from '@/hooks/useLogout';
 import { AccountMenu, userInitials } from './AccountMenu';
 import { SiteHeader } from './SiteHeader';
 
 /** Navegación de la aplicación: la misma cabecera que la home, con las secciones de trabajo. */
 export function AppNavbar() {
   const { pathname } = useLocation();
-  const logout = useVisualLogout();
+  const logout = useLogout();
 
   return (
     <SiteHeader
