@@ -7,8 +7,7 @@ import { Button } from '@/components/ui/Button';
 import { Alert } from '@/components/ui/Alert';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 import { useToast } from '@/hooks/useToast';
-import { register } from '@/services/authService';
-import { isServiceUnavailable } from '@/services/apiClient';
+import { isAuthServiceError, register } from '@/services/authService';
 import { focusFirstInvalid } from '@/utils/focus';
 import { checkPassword, isStrongPassword, isValidEmail } from '@/utils/validation';
 import { cn } from '@/utils/cn';
@@ -22,6 +21,10 @@ interface FormValues {
 }
 
 type Errors = Partial<Record<keyof FormValues, string>>;
+
+/** Siempre el mismo, exista o no el correo: así no se revela quién tiene cuenta. */
+const SIGNUP_SENT_MESSAGE = 'Si el correo es válido, te hemos enviado un enlace para confirmar la cuenta.';
+const SIGNUP_FALLBACK_ERROR = 'No se ha podido crear la cuenta. Inténtalo de nuevo más tarde.';
 
 function validate(v: FormValues): Errors {
   const errors: Errors = {};
@@ -40,7 +43,8 @@ export function RegisterPage() {
   const [values, setValues] = useState<FormValues>({ name: '', email: '', password: '', confirm: '', acceptTerms: false });
   const [errors, setErrors] = useState<Errors>({});
   const [submitting, setSubmitting] = useState(false);
-  const [notice, setNotice] = useState(false);
+  const [sent, setSent] = useState(false);
+  const [submitError, setSubmitError] = useState<string | null>(null);
 
   const set = <K extends keyof FormValues>(key: K, value: FormValues[K]) => {
     setValues((v) => ({ ...v, [key]: value }));
@@ -51,7 +55,8 @@ export function RegisterPage() {
     e.preventDefault();
     const found = validate(values);
     setErrors(found);
-    setNotice(false);
+    setSent(false);
+    setSubmitError(null);
     if (Object.keys(found).length) {
       focusFirstInvalid(e.currentTarget as HTMLFormElement);
       return;
@@ -60,8 +65,11 @@ export function RegisterPage() {
     setSubmitting(true);
     try {
       await register({ name: values.name.trim(), email: values.email.trim(), password: values.password, acceptTerms: values.acceptTerms });
+      setSent(true);
+      // Las contraseñas no se quedan en el formulario después de enviarlo.
+      setValues((v) => ({ ...v, password: '', confirm: '' }));
     } catch (error) {
-      if (isServiceUnavailable(error)) setNotice(true);
+      setSubmitError(isAuthServiceError(error) ? error.message : SIGNUP_FALLBACK_ERROR);
     } finally {
       setSubmitting(false);
     }
@@ -113,11 +121,8 @@ export function RegisterPage() {
           }
         />
 
-        {notice && (
-          <Alert tone="info" title="Registro pendiente de integración">
-            Los datos son válidos, pero todavía no hay backend: no se ha creado ninguna cuenta ni se ha guardado información.
-          </Alert>
-        )}
+        {sent && <Alert tone="info" title="Revisa tu correo">{SIGNUP_SENT_MESSAGE}</Alert>}
+        {submitError && <Alert tone="danger">{submitError}</Alert>}
 
         <Button type="submit" size="lg" fullWidth leftIcon={UserPlus} loading={submitting}>
           Crear cuenta
