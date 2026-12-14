@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { AtSign, KeyRound, LogIn } from 'lucide-react';
 import { Input, PasswordInput } from '@/components/ui/Input';
 import { Button } from '@/components/ui/Button';
@@ -7,6 +7,7 @@ import { Alert } from '@/components/ui/Alert';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 import { useToast } from '@/hooks/useToast';
 import { isAuthServiceError, login } from '@/services/authService';
+import type { LoginRedirectState } from '@/routes/RequireAuth';
 import type { LoginCredentials } from '@/types/user';
 import { focusFirstInvalid } from '@/utils/focus';
 import { isValidEmail } from '@/utils/validation';
@@ -26,7 +27,7 @@ function validate(values: LoginCredentials): Errors {
 export function LoginPage() {
   useDocumentTitle('Iniciar sesión');
   const { notifyPending } = useToast();
-  const navigate = useNavigate();
+  const expired = Boolean((useLocation().state as LoginRedirectState | null)?.expired);
   const [values, setValues] = useState<LoginCredentials>({ email: '', password: '' });
   const [errors, setErrors] = useState<Errors>({});
   const [submitting, setSubmitting] = useState(false);
@@ -49,9 +50,8 @@ export function LoginPage() {
 
     setSubmitting(true);
     try {
+      // Al aparecer la sesión, <GuestOnly> lleva a la página que se quería visitar o al panel.
       await login({ email: values.email.trim(), password: values.password });
-      // replace: el botón "atrás" no vuelve al formulario de inicio de sesión.
-      navigate('/dashboard', { replace: true });
     } catch (error) {
       setSubmitError(isAuthServiceError(error) ? error.message : LOGIN_FALLBACK_ERROR);
       // Se conserva el correo, pero hay que volver a escribir la contraseña.
@@ -67,6 +67,12 @@ export function LoginPage() {
         Bienvenido <span className="text-accent-strong">de nuevo</span>
       </h1>
       <p className="mt-4 text-[17px] leading-relaxed text-muted">Inicia sesión para consultar tu historial de análisis.</p>
+
+      {expired && (
+        <Alert tone="warning" className="mt-8">
+          Tu sesión ha caducado. Inicia sesión de nuevo.
+        </Alert>
+      )}
 
       <form onSubmit={handleSubmit} noValidate className="mt-8 space-y-5">
         <Input

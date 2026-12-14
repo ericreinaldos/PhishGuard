@@ -74,7 +74,9 @@ export function AdminPage() {
         ))}
       </nav>
 
-      <DemoNotice className="mb-12">Todas las cifras del panel son ficticias. No existen usuarios ni análisis registrados.</DemoNotice>
+      <DemoNotice className="mb-12">
+        Todas las cifras del panel son ficticias. Por ahora cualquier usuario con sesión puede ver esta página; el acceso solo para administradores lo comprobará el backend.
+      </DemoNotice>
 
       <StatGrid metrics={DEMO_ADMIN_METRICS} className="mb-6" />
 

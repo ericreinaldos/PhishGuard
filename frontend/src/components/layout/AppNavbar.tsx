@@ -2,8 +2,8 @@ import { useLocation } from 'react-router-dom';
 import { LogOut, ScanSearch } from 'lucide-react';
 import { Button, ButtonLink } from '@/components/ui/Button';
 import { APP_NAV } from '@/data/navigation';
-import { DEMO_USER } from '@/data/demoUser';
 import { useLogout } from '@/hooks/useLogout';
+import { useCurrentUser } from '@/hooks/useAuth';
 import { AccountMenu, userInitials } from './AccountMenu';
 import { SiteHeader } from './SiteHeader';
 
@@ -11,6 +11,7 @@ import { SiteHeader } from './SiteHeader';
 export function AppNavbar() {
   const { pathname } = useLocation();
   const logout = useLogout();
+  const user = useCurrentUser();
 
   return (
     <SiteHeader
@@ -35,11 +36,11 @@ export function AppNavbar() {
           </ButtonLink>
           <div className="mt-4 flex items-center gap-3 border-t border-line pt-6">
             <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-accent-strong font-mono text-xs text-accent-ink">
-              {userInitials(DEMO_USER.name)}
+              {userInitials(user.name)}
             </span>
             <div className="min-w-0">
-              <p className="truncate text-sm font-medium text-fg">{DEMO_USER.name}</p>
-              <p className="truncate font-mono text-[11px] text-subtle">{DEMO_USER.email}</p>
+              <p className="truncate text-sm font-medium text-fg">{user.name}</p>
+              <p className="truncate font-mono text-[11px] text-subtle">{user.email}</p>
             </div>
           </div>
           <div className="grid grid-cols-2 gap-3">

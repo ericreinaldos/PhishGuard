@@ -206,4 +206,5 @@ El backend se conecta como usuario `postgres`, que **se salta las políticas RLS
 
 - Publicar el backend en `api.phishguard.org.es` (Proxmox con Cloudflare Tunnel, o Render).
 - Endpoints reales: análisis de mensajes y autenticación.
+- Siguiente paso de autenticación: `GET /api/me` en el backend. Valida el JWT de Supabase Auth con `SUPABASE_JWKS_URL`, lee el rol de `profiles` y lo devuelve. El frontend envolverá `/admin` en un `<RequireRole role="admin">` (ver `frontend/src/routes/AppRouter.tsx`) y los endpoints de administración repetirán la comprobación. Hasta entonces, `/admin` la ve cualquier usuario con sesión y solo muestra datos ficticios.
 - Mejora futura: casilla «Recordarme en este dispositivo» real en el login. Sin marcar, guardar la sesión de Supabase en `sessionStorage` (se pierde al cerrar el navegador; útil en ordenadores compartidos) en vez de `localStorage`, con un almacenamiento propio en `frontend/src/lib/supabase.ts`. Se quitó en el paso 3 de la autenticación porque no hacía nada.

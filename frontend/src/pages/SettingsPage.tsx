@@ -7,13 +7,12 @@ import { Switch } from '@/components/ui/Switch';
 import { Badge } from '@/components/ui/Badge';
 import { PageHeader } from '@/components/common/PageHeader';
 import { Section } from '@/components/common/Section';
-import { DemoTag } from '@/components/common/DemoNotice';
 import { userInitials } from '@/components/layout/AccountMenu';
-import { DEMO_USER } from '@/data/demoUser';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 import { usePreferences } from '@/hooks/usePreferences';
 import { useToast } from '@/hooks/useToast';
 import { useLogout } from '@/hooks/useLogout';
+import { useCurrentUser } from '@/hooks/useAuth';
 import { formatDate } from '@/utils/format';
 import { focusFirstInvalid } from '@/utils/focus';
 import { isValidEmail } from '@/utils/validation';
@@ -23,7 +22,9 @@ export function SettingsPage() {
   const { notifyPending } = useToast();
   const logout = useLogout();
 
-  const [profile, setProfile] = useState({ name: DEMO_USER.name, email: DEMO_USER.email });
+  const user = useCurrentUser();
+
+  const [profile, setProfile] = useState({ name: user.name, email: user.email });
   const [emailError, setEmailError] = useState<string>();
   const { preferences, updatePreferences } = usePreferences();
   const [confirming, setConfirming] = useState<'history' | 'account' | null>(null);
@@ -58,10 +59,8 @@ export function SettingsPage() {
               {userInitials(profile.name)}
             </span>
             <div>
-              <p className="flex items-center gap-2 text-sm font-medium text-fg">
-                {DEMO_USER.name} <DemoTag />
-              </p>
-              <p className="text-xs text-subtle">Miembro desde {formatDate(DEMO_USER.createdAt)}</p>
+              <p className="text-sm font-medium text-fg">{user.name}</p>
+              <p className="text-xs text-subtle">Miembro desde {formatDate(user.createdAt)}</p>
             </div>
           </div>
           <div className="grid gap-5 sm:grid-cols-2">
