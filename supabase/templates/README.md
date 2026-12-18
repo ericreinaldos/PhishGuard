@@ -10,6 +10,11 @@ Correos de autenticación de PhishGuard, en español y con el diseño de la web
 | `recuperacion.html` | Reset password | Restablece tu contraseña de PhishGuard |
 | `cambio-email.html` | Change email address | Confirma el cambio de correo en PhishGuard |
 | `magic-link.html` | Magic link | Tu enlace de acceso a PhishGuard |
+| `aviso-contrasena-cambiada.html` | Security → Password changed | Tu contraseña de PhishGuard ha cambiado |
+| `aviso-correo-cambiado.html` | Security → Email address changed | El correo de tu cuenta de PhishGuard ha cambiado |
+
+Las cuatro primeras llevan un enlace de un solo uso. Las dos últimas son avisos
+de seguridad y no llevan ninguno (ver [Avisos de seguridad](#avisos-de-seguridad)).
 
 ## Cómo funcionan los enlaces
 
@@ -32,9 +37,29 @@ web:
 - Cada enlace sirve una vez. Uno caducado o ya usado muestra «El enlace no es
   válido, ya se ha usado o ha caducado» con un botón para pedir otro.
 
-Cada correo da ejemplo de buenas prácticas: muestra la URL completa en texto,
+Cada correo con enlace da ejemplo de buenas prácticas: muestra la URL completa en texto,
 sin enlaces ocultos, y avisa de la caducidad, de qué hacer si no lo pidió el
 usuario y de que nunca pediremos la contraseña por correo.
+
+## Avisos de seguridad
+
+Informan de un cambio que ya se ha hecho. No hay nada que confirmar, así que **no
+llevan botones ni enlaces**: piden escribir `phishguard.org.es` en el navegador.
+«Tu contraseña ha cambiado, pulsa aquí» es un cebo clásico de phishing, y si los
+avisos reales nunca llevan enlace, uno que lo lleve será sospechoso. Algunos
+clientes de correo, como Gmail, pueden convertir el dominio en enlace por su cuenta.
+
+| Aviso | Variables que usa | A quién llega |
+|---|---|---|
+| Password changed | `{{ .Email }}` | Al correo de la cuenta |
+| Email address changed | `{{ .OldEmail }}` (anterior) y `{{ .Email }}` (nuevo) | Solo al correo **anterior** |
+
+- En estos avisos no existen `{{ .NewEmail }}`, `{{ .TokenHash }}` ni
+  `{{ .RedirectTo }}`.
+- Tras un cambio de correo, «¿Olvidaste tu contraseña?» no sirve a quien recibe el
+  aviso, porque el enlace llegaría al correo nuevo. Por eso el aviso remite a
+  `soporte@phishguard.org.es`. **Ese buzón tiene que recibir correo antes de
+  activar los avisos.**
 
 ## Ajustes previos en Supabase
 
@@ -53,7 +78,8 @@ En el panel del proyecto:
    Si falta la de localhost, en local los enlaces llevarán a producción.
 3. **Authentication → Sign In / Providers → Email → Email OTP Expiration:**
    `600` segundos. Los correos dicen «Este enlace caduca en 10 minutos». Si se
-   cambia este valor, hay que cambiar también ese texto en las cuatro plantillas.
+   cambia este valor, hay que cambiar también ese texto en las cuatro plantillas
+   con enlace.
 4. **Secure email change** activado, que es lo que hay por defecto. El correo
    de cambio de correo explica que llega a las dos direcciones.
 5. **En Resend: seguimiento de clics desactivado** (Domains → phishguard.org.es
@@ -67,14 +93,16 @@ En el panel del proyecto:
 Para cada plantilla de la tabla:
 
 1. Supabase → **Authentication → Emails → Templates** → la pestaña de la plantilla
-   (por ejemplo, *Confirm signup*).
+   (por ejemplo, *Confirm signup*). Los dos avisos están en la sección
+   **Security**, y además hay que **activar** cada uno: Supabase solo envía los
+   que están activados.
 2. **Subject:** el asunto de la tabla.
 3. **Message body:** borrar el contenido y pegar el archivo `.html` completo, de
    `<!DOCTYPE html>` a `</html>`.
 4. **Save changes.**
 
-Las variables `{{ .Email }}`, `{{ .NewEmail }}`, `{{ .TokenHash }}`,
-`{{ .RedirectTo }}` y `{{ .SiteURL }}` las rellena Supabase al enviar cada
+Las variables `{{ .Email }}`, `{{ .NewEmail }}`, `{{ .OldEmail }}`,
+`{{ .TokenHash }}`, `{{ .RedirectTo }}` y `{{ .SiteURL }}` las rellena Supabase al enviar cada
 correo. Hay que pegarlas tal cual, sin cambiar los espacios.
 
 ## Antes de usarlas en producción
@@ -95,5 +123,10 @@ recuperación.
    «Nueva contraseña».
 3. Volver a abrir el mismo enlace: debe salir «El enlace no es válido, ya se ha
    usado o ha caducado».
-4. Revisar cómo se ven en Gmail (web y móvil) y en Outlook. En Outlook
+4. Terminar el cambio de contraseña del paso 2: debe llegar el aviso «Tu
+   contraseña de PhishGuard ha cambiado». El aviso de cambio de correo se podrá
+   probar cuando Ajustes permita cambiarlo.
+5. Enviar un correo a `soporte@phishguard.org.es` desde una cuenta externa y
+   comprobar que llega.
+6. Revisar cómo se ven en Gmail (web y móvil) y en Outlook. En Outlook
    escritorio las esquinas salen rectas: es normal.
