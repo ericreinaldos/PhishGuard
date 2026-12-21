@@ -1,6 +1,6 @@
 # Backend de PhishGuard (FastAPI)
 
-API de PhishGuard. Es la **única** pieza que habla con la base de datos: el frontend llama a esta API y nunca se conecta directamente a Supabase.
+API de PhishGuard. Es la **única** pieza que habla con la base de datos: el frontend llama a esta API y nunca se conecta directamente a Supabase, salvo para autenticarse (ver [Autenticación](../Autenticacion/00-indice-autenticacion.md)).
 
 ```text
  +-------------------------------+
@@ -193,9 +193,10 @@ Con el backend apagado, la consola muestra `[api] Fallo en /health/db: ApiError:
 
 ### Variables en Vercel
 
-- **Ahora: ninguna.** La llamada de prueba solo existe en desarrollo y aún no hay backend público.
+- **`VITE_API_URL`: todavía no.** La llamada de prueba solo existe en desarrollo y aún no hay backend público.
 - **Cuando exista `api.phishguard.org.es`**: Settings → Environment Variables → Production → `VITE_API_URL=https://api.phishguard.org.es/api`, y **volver a desplegar** (Vite incrusta la variable al compilar).
-- **Nunca** poner en Vercel `DATABASE_URL` ni claves de Supabase: toda variable `VITE_` acaba en el JavaScript público.
+- **Supabase Auth**: en Vercel **sí** van `VITE_SUPABASE_URL` y `VITE_SUPABASE_PUBLISHABLE_KEY`. Son públicas por diseño: toda variable `VITE_` acaba en el JavaScript que descarga el navegador.
+- **Nunca** poner en Vercel la clave **secret** de Supabase (`SUPABASE_SECRET_KEY`) ni `DATABASE_URL`: son secretos y solo van en el backend.
 - Los despliegues Preview (`*.vercel.app`) no están en la lista de CORS.
 
 ## Seguridad: nota sobre RLS

@@ -19,6 +19,8 @@ servidor de correo propio para probar patrones de phishing de forma segura y ét
 ```
 PhishGuard/
 ├── frontend/         Aplicación web (React + TypeScript + Vite + Tailwind CSS)
+├── backend/          API (FastAPI)
+├── supabase/         Plantillas de los correos de autenticación
 ├── documentacion/    Resumen, arquitectura, planificación, base de datos y diseño UX/UI
 └── README.md         Este archivo
 ```
@@ -37,7 +39,8 @@ npm run build     # build de producción en frontend/dist
 
 Requiere [Node.js](https://nodejs.org/) 20 LTS o superior.
 
-> **Fase actual:** solo frontend. Todavía no hay backend integrado, así que los datos que se muestran son de demostración.
+> **Fase actual:** el registro, el inicio de sesión y la recuperación de contraseña son reales (Supabase Auth). El backend (FastAPI) conecta
+> con la base de datos, pero aún no está publicado ni tiene el motor de análisis, así que los análisis que se muestran son de demostración.
 
 ### Despliegue en Vercel
 
@@ -49,7 +52,8 @@ En el proyecto de Vercel, el **Root Directory** debe ser `frontend`
 
 | Documento                                                                          | Contenido                                                            |
 | ---------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
-| [Resumen del proyecto](documentacion/RESUMEN%20DEL%20PROYECTO.md)                  | Problema, objetivos, componentes y funcionamiento del motor de reglas |
+| [Resumen del proyecto](documentacion/resumen%20del%20proyecto.md)                  | Problema, objetivos, componentes y funcionamiento del motor de reglas |
 | [Arquitectura y planificación](documentacion/arquitectura-y-planificacion.md)      | Arquitectura del sistema, módulos del backend, mapa del sitio        |
-| [Base de datos con Supabase](documentacion/Supabase%20PhishGuard.md)               | Diseño e integración de la base de datos                             |
+| [Base de datos con Supabase](documentacion/Base%20de%20datos/1.%20Porque%20Supabase.md) | Diseño e integración de la base de datos                             |
+| [Autenticación](documentacion/Autenticacion/00-indice-autenticacion.md)            | Registro, login, sesión, recuperación, correo y avisos de seguridad  |
 | [Diseño UX/UI](documentacion/documentaci_n_ux_ui_phishguard.md)                    | Mapa de navegación, wireframes y mockups                             |

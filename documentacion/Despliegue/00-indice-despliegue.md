@@ -40,7 +40,7 @@ Documentación de cómo está publicada PhishGuard y cómo se conectan sus pieza
 | Backend | FastAPI (local, pendiente de publicar en `api.phishguard.org.es`) | 🟡 |
 | Base de datos | Supabase (PostgreSQL, eu-west-1) | ✅ conectada al backend |
 
-Regla de diseño: **el frontend nunca se conecta directamente a Supabase**. Todo acceso a datos pasa por el backend.
+Regla de diseño: **el frontend nunca se conecta directamente a Supabase, salvo para autenticarse** (ver [Autenticación](../Autenticacion/00-indice-autenticacion.md)). Todo acceso a datos pasa por el backend.
 
 ## Documentos
 
