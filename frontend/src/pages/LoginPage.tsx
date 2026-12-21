@@ -1,19 +1,19 @@
 import { useState, type FormEvent } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { AtSign, KeyRound, LogIn } from 'lucide-react';
 import { Input, PasswordInput } from '@/components/ui/Input';
-import { Checkbox } from '@/components/ui/Checkbox';
 import { Button } from '@/components/ui/Button';
 import { Alert } from '@/components/ui/Alert';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
-import { useToast } from '@/hooks/useToast';
-import { login } from '@/services/authService';
-import { isServiceUnavailable } from '@/services/apiClient';
+import { isAuthServiceError, login } from '@/services/authService';
+import type { LoginRedirectState } from '@/routes/RequireAuth';
 import type { LoginCredentials } from '@/types/user';
 import { focusFirstInvalid } from '@/utils/focus';
 import { isValidEmail } from '@/utils/validation';
 
 type Errors = Partial<Record<'email' | 'password', string>>;
+
+const LOGIN_FALLBACK_ERROR = 'No se ha podido iniciar sesión. Inténtalo de nuevo más tarde.';
 
 function validate(values: LoginCredentials): Errors {
   const errors: Errors = {};
@@ -25,11 +25,13 @@ function validate(values: LoginCredentials): Errors {
 
 export function LoginPage() {
   useDocumentTitle('Iniciar sesión');
-  const { notifyPending } = useToast();
-  const [values, setValues] = useState<LoginCredentials>({ email: '', password: '', remember: false });
+  const redirectState = useLocation().state as LoginRedirectState | null;
+  const expired = Boolean(redirectState?.expired);
+  const passwordUpdated = Boolean(redirectState?.passwordUpdated);
+  const [values, setValues] = useState<LoginCredentials>({ email: '', password: '' });
   const [errors, setErrors] = useState<Errors>({});
   const [submitting, setSubmitting] = useState(false);
-  const [notice, setNotice] = useState<string | null>(null);
+  const [submitError, setSubmitError] = useState<string | null>(null);
 
   const set = <K extends keyof LoginCredentials>(key: K, value: LoginCredentials[K]) => {
     setValues((v) => ({ ...v, [key]: value }));
@@ -40,7 +42,7 @@ export function LoginPage() {
     e.preventDefault();
     const found = validate(values);
     setErrors(found);
-    setNotice(null);
+    setSubmitError(null);
     if (Object.keys(found).length) {
       focusFirstInvalid(e.currentTarget as HTMLFormElement);
       return;
@@ -48,12 +50,12 @@ export function LoginPage() {
 
     setSubmitting(true);
     try {
-      await login(values);
+      // Al aparecer la sesión, <GuestOnly> lleva a la página que se quería visitar o al panel.
+      await login({ email: values.email.trim(), password: values.password });
     } catch (error) {
-      if (isServiceUnavailable(error)) {
-        setNotice('El formulario es válido, pero la autenticación aún no está conectada. No se ha enviado ni guardado ningún dato y no se ha iniciado sesión.');
-      }
-    } finally {
+      setSubmitError(isAuthServiceError(error) ? error.message : LOGIN_FALLBACK_ERROR);
+      // Se conserva el correo, pero hay que volver a escribir la contraseña.
+      setValues((v) => ({ ...v, password: '' }));
       setSubmitting(false);
     }
   };
@@ -65,6 +67,17 @@ export function LoginPage() {
         Bienvenido <span className="text-accent-strong">de nuevo</span>
       </h1>
       <p className="mt-4 text-[17px] leading-relaxed text-muted">Inicia sesión para consultar tu historial de análisis.</p>
+
+      {expired && (
+        <Alert tone="warning" className="mt-8">
+          Tu sesión ha caducado. Inicia sesión de nuevo.
+        </Alert>
+      )}
+      {passwordUpdated && (
+        <Alert tone="success" className="mt-8">
+          Contraseña actualizada. Inicia sesión con la nueva contraseña.
+        </Alert>
+      )}
 
       <form onSubmit={handleSubmit} noValidate className="mt-8 space-y-5">
         <Input
@@ -87,14 +100,13 @@ export function LoginPage() {
           onChange={(e) => set('password', e.target.value)}
           error={errors.password}
         />
-        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
-          <Checkbox id="remember" label="Recordarme en este dispositivo" checked={values.remember} onChange={(e) => set('remember', e.target.checked)} />
-          <button type="button" onClick={() => notifyPending('La recuperación de contraseña')} className="inline-flex min-h-6 items-center rounded text-xs text-accent transition-colors hover:text-fg">
+        <div className="flex justify-end">
+          <Link to="/forgot-password" className="inline-flex min-h-6 items-center rounded text-xs text-accent transition-colors hover:text-fg">
             ¿Olvidaste tu contraseña?
-          </button>
+          </Link>
         </div>
 
-        {notice && <Alert tone="info" title="Autenticación pendiente de integración">{notice}</Alert>}
+        {submitError && <Alert tone="danger">{submitError}</Alert>}
 
         <Button type="submit" size="lg" fullWidth leftIcon={LogIn} loading={submitting}>
           Iniciar sesión

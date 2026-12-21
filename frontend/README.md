@@ -5,9 +5,9 @@ Interfaz web de **PhishGuard**, una plataforma de ciberseguridad para detectar s
 > Este README describe la carpeta `frontend/`. La presentación del proyecto y la documentación están en el
 > [README principal](../README.md) y en [`documentacion/`](../documentacion/). Todos los comandos se ejecutan dentro de `frontend/`.
 
-> **Fase actual: solo frontend.** Todavía **no existe un backend integrado**: no hay servidor, base de datos, autenticación real ni motor de
-> análisis. Los formularios validan en el navegador y muestran un aviso de «pendiente de integración». Todos los datos de demostración están
-> marcados con la etiqueta **Demo** o con un aviso de «Datos de demostración».
+> **Fase actual:** la autenticación es real (Supabase Auth): registro, inicio de sesión, sesión y recuperación de contraseña. El **motor de
+> análisis todavía no está integrado**: los formularios de análisis validan en el navegador y muestran un aviso de «pendiente de integración».
+> Todos los datos de demostración están marcados con la etiqueta **Demo** o con un aviso de «Datos de demostración».
 
 ## Tecnologías
 
@@ -16,7 +16,7 @@ Interfaz web de **PhishGuard**, una plataforma de ciberseguridad para detectar s
 | React 18 + TypeScript         | Interfaz y tipado                                          |
 | Vite 5                        | Servidor de desarrollo y build                             |
 | Tailwind CSS 3                | Estilos, conectados a variables CSS del sistema de diseño  |
-| React Router 6                | Navegación entre las 9 rutas y la 404                      |
+| React Router 6                | Navegación entre las 12 rutas y la 404                     |
 | Lucide React                  | Iconos                                                     |
 | **GSAP 3.13** + ScrollTrigger | Animaciones de entrada y vinculadas al scroll *(fase 2)*   |
 | **@gsap/react**               | Hook `useGSAP` con limpieza automática *(fase 2)*          |
@@ -83,8 +83,8 @@ Al ser una SPA, el servidor que publique `dist/` debe redirigir las rutas descon
    El frontend vive en esa carpeta del repositorio, no en la raíz.
 3. Vercel detecta Vite automáticamente. `frontend/vercel.json` fija el build (`npm run build`), la salida (`dist`) y la redirección de todas las
    rutas a `index.html`, para que recargar `/dashboard` o abrir un enlace directo no devuelva 404.
-4. Variables de entorno: de momento no hace falta ninguna. Cuando exista backend, añade `VITE_API_URL` en
-   `Settings → Environment Variables` (nunca subas un `.env` con valores reales al repositorio).
+4. Variables de entorno (`Settings → Environment Variables`): `VITE_SUPABASE_URL` y `VITE_SUPABASE_PUBLISHABLE_KEY` son obligatorias; sin
+   ellas la web arranca en blanco. Cuando el backend esté publicado, añade `VITE_API_URL` (nunca subas un `.env` con valores reales al repositorio).
 
 Cada `git push` a `main` genera un despliegue de producción; las demás ramas generan despliegues de previsualización.
 
@@ -93,8 +93,11 @@ Cada `git push` a `main` genera un despliegue de producción; las demás ramas g
 | Ruta         | Página                                                      |
 | ------------ | ----------------------------------------------------------- |
 | `/`          | Landing editorial (hero, problema, cómo funciona, FAQ…)     |
-| `/login`     | Inicio de sesión (visual)                                   |
-| `/register`  | Registro (visual)                                           |
+| `/login`     | Inicio de sesión                                            |
+| `/register`  | Registro con confirmación por correo                        |
+| `/forgot-password` | Pedir el enlace para restablecer la contraseña        |
+| `/reset-password`  | Elegir la contraseña nueva                            |
+| `/auth/confirm`    | Destino de los enlaces de los correos                 |
 | `/dashboard` | Panel con resumen de actividad (demo)                       |
 | `/analyzer`  | Analizador: `?mode=url` o `?mode=headers`                   |
 | `/results`   | Informe de resultados (`?demo=1` muestra el ejemplo)        |
@@ -123,7 +126,7 @@ src/
 ├── lib/             gsap.ts: registro único de GSAP, ScrollTrigger y useGSAP
 ├── pages/           Una página por ruta
 ├── routes/          AppRouter
-├── services/        Contratos de API (aún sin implementar)
+├── services/        Autenticación (Supabase Auth) y contratos de la API de análisis (sin implementar)
 ├── types/           Tipos: análisis, señales, resultados, usuarios, estadísticas
 └── utils/           Niveles de riesgo, validaciones, formato, cn()
 ```
@@ -181,20 +184,21 @@ La home es la referencia visual. Las páginas interiores no usan tarjetas de das
 
 ## Estado de las funcionalidades
 
-**Implementado (frontend):** las 9 rutas y la 404, navegación con estado activo, landing animada, analizador con tres modalidades
+**Implementado (frontend):** las 12 rutas y la 404, autenticación con Supabase Auth y rutas protegidas, navegación con estado activo, landing animada, analizador con tres modalidades
 (validación, contador, ejemplos, ayuda, parámetro `?mode=`), informe de resultados de demostración, historial con búsqueda y filtros,
 configuración, panel de administración con gráficos, avisos de «funcionalidad pendiente» en cada acción no implementada.
 
-**Pendiente (requiere backend):** motor de reglas, autenticación y sesiones, historial persistente, exportar y compartir informes,
+**Pendiente (requiere backend):** motor de reglas, control del rol de administrador, historial persistente, exportar y compartir informes,
 consultas externas de dominios, integración con el laboratorio de ciberseguridad.
 
 ## Preparado para las siguientes fases
 
-- **Servicios** (`src/services/`): `analysisService` y `authService` tienen sus firmas tipadas definitivas. Hoy lanzan
+- **Servicios** (`src/services/`): `authService` ya usa Supabase Auth. `analysisService` tiene sus firmas tipadas definitivas; hoy lanza
   `ServiceUnavailableError` y la interfaz lo muestra como «pendiente de integración». Para conectar el backend en Python, implementa esas
   funciones con `fetch` contra `API_BASE_URL` (variable `VITE_API_URL`, ver `.env.example`).
 - **Tipos** (`src/types/`): `AnalysisResult`, `DetectedSignal`, `AnalysisSummary`, `User`… describen el contrato esperado de la API.
 - **Datos demo** (`src/data/demo*.ts`): llegan a componentes genéricos (`AnalysesTable`, `StatCard`, `RiskDistribution`…), así que
   sustituirlos por datos reales no requiere cambiar la interfaz.
 - **Niveles de riesgo** (`src/utils/risk.ts`): umbrales, etiquetas, colores, iconos y nombres de categoría en un único sitio.
-- **Rutas protegidas**: `AppRouter` indica dónde envolver las rutas privadas y `/admin` cuando exista autenticación.
+- **Rutas protegidas**: `RequireAuth` ya exige sesión en las rutas privadas. `AppRouter` indica dónde envolver `/admin` cuando el backend
+  devuelva el rol.

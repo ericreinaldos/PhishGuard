@@ -1,17 +1,16 @@
 import { useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
-import { AtSign, Check, KeyRound, User, UserPlus } from 'lucide-react';
+import { AtSign, KeyRound, User, UserPlus } from 'lucide-react';
 import { Input, PasswordInput } from '@/components/ui/Input';
+import { PasswordRequirements } from '@/components/auth/PasswordRequirements';
 import { Checkbox } from '@/components/ui/Checkbox';
 import { Button } from '@/components/ui/Button';
 import { Alert } from '@/components/ui/Alert';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 import { useToast } from '@/hooks/useToast';
-import { register } from '@/services/authService';
-import { isServiceUnavailable } from '@/services/apiClient';
+import { isAuthServiceError, register } from '@/services/authService';
 import { focusFirstInvalid } from '@/utils/focus';
-import { checkPassword, isStrongPassword, isValidEmail } from '@/utils/validation';
-import { cn } from '@/utils/cn';
+import { isStrongPassword, isValidEmail } from '@/utils/validation';
 
 interface FormValues {
   name: string;
@@ -22,6 +21,10 @@ interface FormValues {
 }
 
 type Errors = Partial<Record<keyof FormValues, string>>;
+
+/** Siempre el mismo, exista o no el correo: así no se revela quién tiene cuenta. */
+const SIGNUP_SENT_MESSAGE = 'Si el correo es válido, te hemos enviado un enlace para confirmar la cuenta.';
+const SIGNUP_FALLBACK_ERROR = 'No se ha podido crear la cuenta. Inténtalo de nuevo más tarde.';
 
 function validate(v: FormValues): Errors {
   const errors: Errors = {};
@@ -40,7 +43,8 @@ export function RegisterPage() {
   const [values, setValues] = useState<FormValues>({ name: '', email: '', password: '', confirm: '', acceptTerms: false });
   const [errors, setErrors] = useState<Errors>({});
   const [submitting, setSubmitting] = useState(false);
-  const [notice, setNotice] = useState(false);
+  const [sent, setSent] = useState(false);
+  const [submitError, setSubmitError] = useState<string | null>(null);
 
   const set = <K extends keyof FormValues>(key: K, value: FormValues[K]) => {
     setValues((v) => ({ ...v, [key]: value }));
@@ -51,7 +55,8 @@ export function RegisterPage() {
     e.preventDefault();
     const found = validate(values);
     setErrors(found);
-    setNotice(false);
+    setSent(false);
+    setSubmitError(null);
     if (Object.keys(found).length) {
       focusFirstInvalid(e.currentTarget as HTMLFormElement);
       return;
@@ -60,14 +65,15 @@ export function RegisterPage() {
     setSubmitting(true);
     try {
       await register({ name: values.name.trim(), email: values.email.trim(), password: values.password, acceptTerms: values.acceptTerms });
+      setSent(true);
+      // Las contraseñas no se quedan en el formulario después de enviarlo.
+      setValues((v) => ({ ...v, password: '', confirm: '' }));
     } catch (error) {
-      if (isServiceUnavailable(error)) setNotice(true);
+      setSubmitError(isAuthServiceError(error) ? error.message : SIGNUP_FALLBACK_ERROR);
     } finally {
       setSubmitting(false);
     }
   };
-
-  const checks = checkPassword(values.password);
 
   return (
     <>
@@ -82,15 +88,7 @@ export function RegisterPage() {
         <Input id="reg-email" label="Correo electrónico" type="email" autoComplete="email" placeholder="tu@correo.com" icon={AtSign} value={values.email} onChange={(e) => set('email', e.target.value)} error={errors.email} />
         <div>
           <PasswordInput id="reg-password" label="Contraseña" autoComplete="new-password" icon={KeyRound} value={values.password} onChange={(e) => set('password', e.target.value)} error={errors.password} />
-          <ul className="mt-2.5 flex flex-wrap gap-x-4 gap-y-1.5" aria-label="Requisitos de la contraseña">
-            {checks.map((c) => (
-              <li key={c.label} className={cn('flex items-center gap-1.5 text-xs transition-colors', c.passed ? 'text-safe' : 'text-subtle')}>
-                <Check className={cn('h-3.5 w-3.5', !c.passed && 'opacity-40')} aria-hidden />
-                {c.label}
-                <span className="sr-only">{c.passed ? '(cumplido)' : '(pendiente)'}</span>
-              </li>
-            ))}
-          </ul>
+          <PasswordRequirements password={values.password} />
         </div>
         <PasswordInput id="reg-confirm" label="Repetir contraseña" autoComplete="new-password" icon={KeyRound} value={values.confirm} onChange={(e) => set('confirm', e.target.value)} error={errors.confirm} />
         <Checkbox
@@ -113,11 +111,8 @@ export function RegisterPage() {
           }
         />
 
-        {notice && (
-          <Alert tone="info" title="Registro pendiente de integración">
-            Los datos son válidos, pero todavía no hay backend: no se ha creado ninguna cuenta ni se ha guardado información.
-          </Alert>
-        )}
+        {sent && <Alert tone="info" title="Revisa tu correo">{SIGNUP_SENT_MESSAGE}</Alert>}
+        {submitError && <Alert tone="danger">{submitError}</Alert>}
 
         <Button type="submit" size="lg" fullWidth leftIcon={UserPlus} loading={submitting}>
           Crear cuenta
